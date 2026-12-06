@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>smoke</title></head><body>
+<pre id="o"></pre>
+<script>
+// Smoke test page. Query: ?f=tools-a.js,tools-b.js  (files under js/)  &c=checks-a.js (file under tests/, optional)
+// Runs every calculator with its example values and across the options of
+// each select, flags errors, NaN results and warnings, then runs the hand-calculation checks.
+var LOG = [], ERRS = [];
+window.onerror = function (m, src, line) { ERRS.push('SCRIPT ERROR: ' + m + ' @ ' + String(src).split('/').pop() + ':' + line); };
+var Q = new URLSearchParams(location.search);
+var FILES = (Q.get('f') || '').split(',').filter(Boolean);
+document.write('<script src="../js/core.js"><\/script>');
+FILES.forEach(function (f) { document.write('<script src="../js/' + f + '"><\/script>'); });
+</script>
+<script>
+function strip(s) { return String(s).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' '); }
+// Run a tool with its defaults (base SI values), overriding any inputs in `over` (also base SI).
+function run(id, over) {
+  var t = EE.tools.find(function (x) { return x.id === id; });
+  if (!t) throw new Error('no tool ' + id);
+  var v = {};
+  t.inputs.forEach(function (i) {
+    var d = i.options ? (i.d !== undefined ? i.d : i.options[0][0]) : i.d;
+    if (over && over[i.k] !== undefined) d = over[i.k];
+    v[i.k] = (i.options || i.text) ? String(d) : d;
+  });
+  var r = t.compute(v) || {};
+  var o = { _warn: r.warn ? strip(r.warn) : '', _list: [], _extra: !!(r.html || r.diagram) };
+  (r.out || []).forEach(function (x) {
+    var val = x.t !== undefined ? strip(x.t) : x.v;
+    o[strip(x.l)] = val; o._list.push([strip(x.l), val]);
+  });
+  return o;
+}
+// Numeric output whose label contains `part`.
+function val(id, over, part) {
+  var o = run(id, over);
+  var hit = o._list.filter(function (p) { return p[0].indexOf(part) >= 0; });
+  if (!hit.length) throw new Error(id + ': no output labelled "' + part + '"' + (o._warn ? ' (warn: ' + o._warn + ')' : ''));
+  return hit[0][1];
+}
+var PASS = 0, FAIL = 0;
+function check(name, actual, expected, tolPct) {
+  var tol = (tolPct === undefined ? 0.5 : tolPct) / 100;
+  var ok = typeof expected === 'number'
+    ? (typeof actual === 'number' && Math.abs(actual - expected) <= tol * Math.max(Math.abs(expected), 1e-12))
+    : String(actual).indexOf(String(expected)) >= 0;
+  if (ok) PASS++; else { FAIL++; LOG.push('CHECK FAIL ' + name + ': got ' + actual + ', expected ' + expected); }
+}
+var problems = 0, ntools = 0;
+if (window.EE) EE.tools.forEach(function (t) {
+  if (!t.inputs) return;
+  ntools++;
+  var combos = [{}];
+  t.inputs.filter(function (i) { return i.options; }).forEach(function (sel) {
+    sel.options.forEach(function (o) { var c = {}; c[sel.k] = o[0]; combos.push(c); });
+  });
+  combos.forEach(function (c) {
+    var tag = t.id + (Object.keys(c).length ? ' ' + JSON.stringify(c) : '');
+    try {
+      var o = run(t.id, c);
+      var bad = o._list.filter(function (p) { return typeof p[1] === 'number' && !isFinite(p[1]); });
+      if (!o._list.length && !o._warn && !o._extra) { problems++; LOG.push('EMPTY ' + tag); }
+      if (bad.length) { problems++; LOG.push('NAN ' + tag + ': ' + bad.map(function (p) { return p[0]; }).join(', ')); }
+      if (o._warn) LOG.push('warn ' + tag + ': ' + o._warn);
+      if (Q.get('v')) LOG.push(tag + ' => ' + o._list.map(function (p) { return p[0] + '=' + (typeof p[1] === 'number' ? +p[1].toPrecision(5) : p[1]); }).join(' | '));
+    } catch (e) { problems++; LOG.push('THROW ' + tag + ': ' + e.message); }
+  });
+});
+if (Q.get('c')) document.write('<script src="' + Q.get('c') + '"><\/script>');
+</script>
+<script>
+document.getElementById('o').textContent = ERRS.concat(LOG).join('\n') +
+  '\nSUMMARY: tools ' + ntools + ', script errors ' + ERRS.length + ', problems ' + problems + ', checks passed ' + PASS + ', checks failed ' + FAIL;
+</script>
+</body></html>
