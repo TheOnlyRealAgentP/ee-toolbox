@@ -479,7 +479,7 @@
       if (ip === 0 && d[d.length - 1] !== 0 && n[n.length - 1] !== 0) gpk = Math.max(gpk, db(n[n.length - 1] / d[d.length - 1]));
       if (ip === xs.length - 1 && n.length === d.length && n[0] !== 0 && d[0] !== 0) gpk = Math.max(gpk, db(n[0] / d[0]));
       const target = gpk - 10 * Math.log10(2);
-      out.push({ l: 'Peak gain in the plotted range', v: gpk, unit: 'dB' }, { l: 'Frequency of the peak', v: fpk, q: 'f' });
+      out.push({ l: 'Peak gain in the plotted range (in decibels)', v: gpk, unit: 'dB' }, { l: 'Frequency of the peak', v: fpk, q: 'f' });
       const cross = function (dir) {
         for (let i = ip; i + dir >= 0 && i + dir < xs.length; i += dir) {
           if (gs[i + dir] < target) return Math.exp(EE.bisect(function (x) { return G(Math.exp(x)) - target; }, Math.log(xs[i]), Math.log(xs[i + dir])));
@@ -891,7 +891,7 @@
       return res;
     },
     formula:
-      '<div class="eq">Astable: t<sub>high</sub> = 0.693(R₁ + R₂)C, t<sub>low</sub> = 0.693·R₂·C, f = 1.44 / [(R₁ + 2R₂)C]</div>' +
+      '<div class="eq">Astable: t<sub>high</sub> = 0.693(R₁ + R₂)C, t<sub>low</sub> = 0.693·R₂·C, f = 1 / [0.693(R₁ + 2R₂)C] ≈ 1.44 / [(R₁ + 2R₂)C]</div>' +
       '<div class="eq">Duty cycle = (R₁ + R₂) / (R₁ + 2R₂)</div>' +
       '<div class="eq">Monostable: t = 1.1·R·C (exactly ln 3 · RC)</div>' +
       '<p>0.693 is ln 2. The capacitor charges through R₁ + R₂ and discharges through R₂, between one third and two thirds of the supply. Capacitor leakage and tolerance usually dominate the real-world error. CMOS versions behave the same way.</p>'

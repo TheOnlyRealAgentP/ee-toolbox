@@ -44,11 +44,24 @@
   // Text fields are HTML. EE.channels[key] = { n: name, h: YouTube handle, f: what the channel covers }.
   EE.lessons = {};
   EE.channels = {};
+  EE.videos = {};
   EE.learn = function (id, L) { EE.lessons[id] = L; };
-  function vidLink(v) {
-    const c = EE.channels[v[0]], q = encodeURIComponent(v[1].replace(/’/g, ''));
-    if (c && c.h) return '<a href="https://www.youtube.com/@' + c.h + '/search?query=' + q + '" target="_blank" rel="noopener">' + c.n + '</a>: search “' + v[1] + '”';
-    return '<a href="https://www.youtube.com/results?search_query=' + encodeURIComponent((c ? c.n + ' ' : '') + v[1]) + '" target="_blank" rel="noopener">YouTube</a>: search “' + (c ? c.n + ' ' : '') + v[1] + '”';
+  function vidTile(v) {
+    const c = EE.channels[v[0]], q = v[1].replace(/’/g, '');
+    const hit = EE.videos && EE.videos[v[0] + '|' + v[1]];
+    const name = c ? c.n : 'YouTube';
+    const search = c && c.h ? 'https://www.youtube.com/@' + c.h + '/search?query=' + encodeURIComponent(q)
+      : 'https://www.youtube.com/results?search_query=' + encodeURIComponent((c ? c.n + ' ' : '') + q);
+    const ext = ' target="_blank" rel="noopener"';
+    if (hit) {
+      const url = 'https://www.youtube.com/watch?v=' + hit[0];
+      return '<div class="vid"><a class="thumb" href="' + url + '"' + ext + ' aria-label="' + esc(hit[1]) + '">' +
+        '<img loading="lazy" width="320" height="180" src="https://i.ytimg.com/vi/' + hit[0] + '/mqdefault.jpg" alt=""><span class="play"></span></a>' +
+        '<a class="vt" href="' + url + '"' + ext + '>' + esc(hit[1]) + '</a>' +
+        '<span class="vc">' + esc(name) + ' · <a href="' + search + '"' + ext + '>more on “' + esc(v[1]) + '”</a></span></div>';
+    }
+    return '<div class="vid"><a class="thumb none" href="' + search + '"' + ext + '><span>Search this channel</span></a>' +
+      '<a class="vt" href="' + search + '"' + ext + '>“' + esc(v[1]) + '”</a><span class="vc">' + esc(name) + '</span></div>';
   }
   function lessonHtml(t) {
     const L = EE.lessons[t.id];
@@ -59,8 +72,8 @@
       (L.how && L.how.length ? '<h3>How to work it by hand</h3>' + list(L.how, 'ol') : '') +
       (L.why ? '<h3>Why it works</h3><p>' + L.why + '</p>' : '') +
       (L.watch && L.watch.length ? '<h3>Common mistakes</h3>' + list(L.watch, 'ul') : '') +
-      (L.vids && L.vids.length ? '<h3>Videos</h3>' + list(L.vids.map(vidLink), 'ul') +
-        '<p class="note">Links open a search of that channel, so you can pick the video that fits your class.</p>' : '') +
+      (L.vids && L.vids.length ? '<h3>Videos</h3><div class="vids">' + L.vids.map(vidTile).join('') + '</div>' +
+        '<p class="note">Each tile is the closest title match from a search of that channel, so check it fits your class. The “more” link opens the full search.</p>' : '') +
       '</section>';
   }
 
@@ -270,12 +283,16 @@
     let h = '<h2>Results</h2>';
     if (r.warn) h += '<p class="warn">' + r.warn + '</p>';
     if (r.out && r.out.length) {
+      let prevL = null;
       h += '<table class="res"><tbody>' + r.out.map(function (o) {
+        // A row that repeats the label above it (or has none) is the same result in another unit.
+        const lbl = (o.l === '' || o.l === prevL) ? '<span class="muted alt">or</span>' : o.l;
+        if (o.l !== '') prevL = o.l;
         let val, un = '';
         if (o.t !== undefined) val = o.t;
         else if (o.q) { const p = qParts(o.v, o.q); val = p[0]; un = p[1]; }
         else { val = fmt(o.v); un = o.unit || ''; }
-        return '<tr' + (o.hi ? ' class="hi"' : '') + '><td>' + o.l + '</td><td>' + val + '</td><td>' + un + '</td></tr>';
+        return '<tr' + (o.hi ? ' class="hi"' : '') + '><td>' + lbl + '</td><td>' + val + '</td><td>' + un + '</td></tr>';
       }).join('') + '</tbody></table>';
     }
     if (r.diagram) h += plot(r.diagram);

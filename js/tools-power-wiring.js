@@ -1237,7 +1237,7 @@
       const R = MAT.cu.rho * (1 + MAT.cu.a * (v.Ta + v.dT - 20)) * v.h / A, Imax = 0.048 * Math.pow(v.dT, 0.44) * Math.pow(Amil, 0.725);
       return { out: [
         { l: 'Barrel cross-section', v: Amil, unit: 'mil²' }, { l: 'Barrel cross-section', v: A * 1e6, unit: 'mm²' },
-        { l: 'Via resistance', v: R, q: 'R', hi: 1 }, { l: 'Estimated current rating per via', v: Imax, q: 'I', hi: 1 },
+        { l: 'Via resistance (at ambient plus the allowed rise)', v: R, q: 'R', hi: 1 }, { l: 'Estimated current rating per via', v: Imax, q: 'I', hi: 1 },
         { l: 'Vias needed for the total current', v: v.I > 0 ? Math.ceil(v.I / Imax - 1e-9) : 0, unit: '' },
         { l: 'Voltage drop per via at its rating', v: Imax * R, q: 'V' },
         { l: 'Thermal resistance of the barrel (copper only)', v: v.h / (385 * A), unit: '°C/W' }

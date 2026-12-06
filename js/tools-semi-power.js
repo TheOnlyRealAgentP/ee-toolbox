@@ -964,7 +964,9 @@
         { l: 'Minimum input voltage V<sub>out</sub> + V<sub>dropout</sub>', v: v.Vo + v.Vdo, q: 'V' },
         { l: 'Junction temperature', v: v.Ta + P * v.th, unit: '°C' }
       ] };
+      const Tj = v.Ta + P * v.th;
       if (head < 0) res.warn = 'The input is below V<sub>out</sub> plus the dropout voltage, so the regulator cannot hold the output.';
+      else if (Tj > 125) res.warn = 'The junction would reach ' + fmt(Tj) + ' °C, above the 125 °C limit of most regulators. Add a heat sink, lower the input voltage, or reduce the current.';
       return res;
     },
     formula:

@@ -622,6 +622,8 @@
       if (D.length < 2 && N.length < 2) return { warn: 'Enter at least a first-order polynomial.' };
       if (!(v.k2 > v.k1)) return { warn: 'The end of the scan must be above the start.' };
       const ints = scanK(D, N, v.k1, v.k2, 601);
+      // A limit within rounding of zero is K = 0.
+      ints.forEach(function (it) { if (it.lo !== null && Math.abs(it.lo) < 1e-6 * (v.k2 - v.k1)) it.lo = 0; });
       const out = [{ l: 'Characteristic equation', t: polyStr(D) + ' + K·(' + polyStr(N) + ') = 0' }];
       if (!ints.length) { out.push({ l: 'Stable range', t: 'No stable K found between ' + fmt(v.k1) + ' and ' + fmt(v.k2), hi: 1 }); return { out: out }; }
       out.push({ l: 'Stable range', hi: 1, t: ints.map(function (it) {

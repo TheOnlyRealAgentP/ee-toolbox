@@ -149,3 +149,15 @@ pre.mono, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.9
 .learn p { margin: 4px 0; }
 .learn ol, .learn ul { margin: 4px 0; padding-left: 22px; }
 .learn li { margin: 4px 0; }
+.res .alt { padding-left: 14px; }
+.vids { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin: 8px 0 4px; }
+.vid { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vid .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+.vid .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vid .thumb .play { position: absolute; left: 50%; top: 50%; width: 44px; height: 30px; margin: -15px 0 0 -22px; border-radius: 8px; background: rgba(0, 0, 0, 0.7); }
+.vid .thumb .play::after { content: ""; position: absolute; left: 17px; top: 8px; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent #fff; }
+.vid .thumb:hover .play { background: #d00; }
+.vid .thumb.none { display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--muted); font-size: 0.9rem; }
+.vid .vt { font-size: 0.9rem; font-weight: 600; line-height: 1.3; text-decoration: none; color: var(--ink); overflow-wrap: anywhere; }
+.vid .vt:hover { text-decoration: underline; }
+.vid .vc { font-size: 0.8rem; color: var(--muted); }
