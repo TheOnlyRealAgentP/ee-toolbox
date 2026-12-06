@@ -143,3 +143,9 @@ pre.mono, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.9
 #out, .ref { overflow-x: auto; }
 .eq { overflow-wrap: anywhere; }
 #out h2:not(:first-child) { margin-top: 20px; margin-bottom: 4px; }
+
+.learn { margin-top: 16px; }
+.learn h3 { font-size: 0.95rem; margin: 16px 0 4px; color: var(--accent); }
+.learn p { margin: 4px 0; }
+.learn ol, .learn ul { margin: 4px 0; padding-left: 22px; }
+.learn li { margin: 4px 0; }

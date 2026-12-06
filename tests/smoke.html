@@ -67,6 +67,26 @@ if (window.EE) EE.tools.forEach(function (t) {
     } catch (e) { problems++; LOG.push('THROW ' + tag + ': ' + e.message); }
   });
 });
+// Lesson checks (only when a learn-*.js file is loaded): every loaded tool has a complete lesson.
+if (window.EE && Object.keys(EE.lessons).length) {
+  var nless = 0;
+  EE.tools.forEach(function (t) {
+    if (t.id === 'channels') return;
+    var L = EE.lessons[t.id];
+    if (!L) { problems++; LOG.push('NO LESSON ' + t.id); return; }
+    nless++;
+    var bad = [];
+    if (typeof L.what !== 'string' || L.what.length < 60) bad.push('what');
+    if (!Array.isArray(L.how) || L.how.length < 2) bad.push('how');
+    if (typeof L.why !== 'string' || L.why.length < 60) bad.push('why');
+    if (!Array.isArray(L.watch) || !L.watch.length) bad.push('watch');
+    if (!Array.isArray(L.vids) || !L.vids.length) bad.push('vids');
+    else L.vids.forEach(function (v) { if (!Array.isArray(v) || !EE.channels[v[0]] || !v[1]) bad.push('vid ' + JSON.stringify(v)); });
+    if (bad.length) { problems++; LOG.push('LESSON ' + t.id + ': bad ' + bad.join(', ')); }
+  });
+  Object.keys(EE.lessons).forEach(function (id) { if (!EE.tools.some(function (t) { return t.id === id; })) { problems++; LOG.push('LESSON FOR UNKNOWN TOOL ' + id); } });
+  LOG.push('lessons ' + nless + ' of ' + (EE.tools.length - 1) + ' loaded tools');
+}
 if (Q.get('c')) document.write('<script src="' + Q.get('c') + '"><\/script>');
 </script>
 <script>
