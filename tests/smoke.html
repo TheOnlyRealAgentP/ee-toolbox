@@ -71,7 +71,7 @@ if (window.EE) EE.tools.forEach(function (t) {
 if (window.EE && Object.keys(EE.lessons).length) {
   var nless = 0;
   EE.tools.forEach(function (t) {
-    if (t.id === 'channels') return;
+    if (t.id === 'channels' || t.id.indexOf('deg-') === 0) return;
     var L = EE.lessons[t.id];
     if (!L) { problems++; LOG.push('NO LESSON ' + t.id); return; }
     nless++;

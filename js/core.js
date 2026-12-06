@@ -31,7 +31,7 @@
     rho: { sym: 'Ω·m', plain: 1, units: [['Ω·m', 1], ['µΩ·cm', 1e-8, 1]] },
     bps: { sym: 'bit/s', units: [['bit/s', 1], ['kbit/s', 1e3], ['Mbit/s', 1e6], ['Gbit/s', 1e9]] }
   };
-  const CATS = ['Circuit analysis', 'AC circuits and power', 'Passive components', 'Filters and resonance', 'Op-amps',
+  const CATS = ['Degree maps', 'Circuit analysis', 'AC circuits and power', 'Passive components', 'Filters and resonance', 'Op-amps',
     'Diodes and transistors', 'Power electronics', 'Digital and embedded', 'Signals and DSP', 'Control systems',
     'Electromagnetics', 'RF and transmission lines', 'Communications', 'Power systems', 'Machines and transformers',
     'Wiring and PCB', 'Batteries and energy', 'General', 'Reference'];

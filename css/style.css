@@ -238,3 +238,29 @@ kbd { font: 0.8rem ui-monospace, Consolas, monospace; padding: 1px 6px; border: 
   .pager a, .pager a.next { max-width: none; margin-left: 0; }
   .btn, .icon, .seg button { min-height: 40px; }
 }
+
+/* ---- degree maps ---- */
+.dsrc { font-size: 0.93rem; }
+.dmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: start; margin: 14px 0 6px; }
+.dcol { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-width: 0; }
+.dcol h3 { margin: 2px 4px 8px; font-size: 0.9rem; }
+.dcol h3 span { display: block; font-weight: 400; font-size: 0.78rem; color: var(--muted); }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; align-items: start; }
+.dc { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.88rem; cursor: default; transition: border-color 0.12s, box-shadow 0.12s, opacity 0.12s; }
+.dgrid .dc { margin-bottom: 0; }
+.dc.ge { border-left-color: var(--line); color: var(--muted); }
+.dc .dh { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.dc .dh b { font-size: 0.86rem; letter-spacing: 0.01em; }
+.dc .dh span { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.dc .dt { line-height: 1.3; margin-top: 1px; }
+.dc .dp, .dc .dn { font-size: 0.76rem; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+.dc details { margin-top: 5px; }
+.dc summary { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+.dc details a { display: block; font-size: 0.82rem; padding: 2px 0 2px 12px; text-decoration: none; }
+.dc details a:hover { text-decoration: underline; }
+.dc.sel { box-shadow: 0 0 0 2px var(--accent); }
+.dc.pre { border-color: #d98a00; border-left-color: #d98a00; box-shadow: 0 0 0 2px #d98a00; }
+.dc.post { border-color: #2e9a52; border-left-color: #2e9a52; box-shadow: 0 0 0 2px #2e9a52; }
+.dmap:has(.dc.sel) .dc:not(.sel):not(.pre):not(.post) { opacity: 0.55; }
+@media (min-width: 1500px) { .dmap { grid-template-columns: repeat(8, minmax(0, 1fr)); } .dmap.c7 { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .dmap { grid-template-columns: 1fr; } }

@@ -129,6 +129,10 @@ EE.videos = {
 "pSctPegtZfc",
 "Instrumentation Amplifier Explained (with Derivation)"
 ],
+"aae|intrinsic and extrinsic semiconductor": [
+"CjAVfW_6juw",
+"Semiconductor: What is Intrinsic and Extrinsic Semiconductor ? P-Type and n-Type Semiconductor"
+],
 "aae|inverting and non inverting op amp": [
 "uyOfonR_rEw",
 "Operational Amplifier: Non-Inverting Op-Amp and Op-Amp as Buffer (Op-Amp as Voltage Follower)"
@@ -429,9 +433,17 @@ EE.videos = {
 "xn_Xnc97V4w",
 "Equivalent Resistance of a Complex Circuit with Series and Parallel Resistors"
 ],
+"edmunds|Fermi level doping": [
+"vQ1byq4lY24",
+"Quasi-Fermi Levels Explained"
+],
 "edmunds|MOSFET current derivation": [
 "QCIDcB034Eg",
 "MOSFET I/V Characteristics Derivation"
+],
+"edmunds|intrinsic carrier concentration": [
+"icIXyp6GD0w",
+"Charge Carrier Concentration of Doped Semiconductors"
 ],
 "edmunds|pn junction depletion width built-in potential": [
 "jL5BJpeWltE",
@@ -773,6 +785,10 @@ EE.videos = {
 "mHo2-f5V8V4",
 "What are Antenna Gain, EIRP, and Friis Equation?"
 ],
+"iain|Q function": [
+"WZffV55o9T8",
+"What is a Cumulative Distribution Function (CDF) of a Random Variable?"
+],
 "iain|Rayleigh fading": [
 "-FOnYBZ7ZfQ",
 "What is Rayleigh Fading?"
@@ -916,6 +932,10 @@ EE.videos = {
 "khan|energy of a capacitor": [
 "JxOMm24lSR4",
 "A capacitor integrates current"
+],
+"khan|least squares regression line": [
+"VqD-nf1YUks",
+"Introduction to residuals and least-squares regression | AP Statistics | Khan Academy"
 ],
 "khan|magnetic force on a charge": [
 "NnlAI4ZiUrQ",
@@ -1081,6 +1101,14 @@ EE.videos = {
 "fDMXUAA8IJI",
 "Undergrad Antennas Course - Lecture 29 - Reflector Antennas - Part 1"
 ],
+"mutlu|cache memory": [
+"joaleCW4fSI",
+"Computer Architecture - Lecture 22: Memory Ordering & Cache Coherence (Fall 2026)"
+],
+"mutlu|pipelining": [
+"jBcFKHG1hBU",
+"Digital Design & Comp Arch - Lecture 12: Pipelining (Spring 2023)"
+],
 "mutlu|timing and verification": [
 "smY30P4inhk",
 "Digital Design & Comp. Arch: L6: Timing & Verification (Spring 2026)"
@@ -1124,6 +1152,10 @@ EE.videos = {
 "neso|boolean algebra laws": [
 "WW-NPtIzHwk",
 "Introduction to Boolean Algebra (Part 1)"
+],
+"neso|cache mapping direct mapped": [
+"V_QS1HzJ8Bc",
+"Direct Memory Mapping"
 ],
 "neso|closed loop control system transfer function": [
 "WOeMqgyJK-A",
@@ -1200,6 +1232,10 @@ EE.videos = {
 "neso|quine mccluskey method": [
 "l1jgq0R5EwQ",
 "Quine-McCluskey Minimization Technique (Tabular Method)"
+],
+"neso|subnetting IPv4": [
+"UHRPtNZ_Rz4",
+"Subnetting"
 ],
 "neso|time response analysis": [
 "i_b_Dv6uYZQ",
@@ -1301,6 +1337,10 @@ EE.videos = {
 "PLQrPqYlPmI",
 "RC Circuits Physics Problems, Time Constant Explained, Capacitor Charging and Discharging"
 ],
+"oct|binomial distribution": [
+"3PWKQiLK41M",
+"Finding The Probability of a Binomial Distribution Plus Mean & Standard Deviation"
+],
 "oct|boolean algebra de morgan": [
 "JQBRzsPhw2w",
 "Logic Gates, Truth Tables, Boolean Algebra   AND, OR, NOT, NAND & NOR"
@@ -1312,6 +1352,10 @@ EE.videos = {
 "oct|complex numbers polar rectangular form": [
 "J6TnZxUUzqU",
 "Complex Numbers In Polar - De Moivre's Theorem"
+],
+"oct|confidence interval t distribution": [
+"MUD390jtgQs",
+"Student's T Distribution - Confidence Intervals & Margin of Error"
 ],
 "oct|cost of electricity kWh": [
 "i1TJV-9ljDs",
@@ -1441,6 +1485,10 @@ EE.videos = {
 "BMnFC63m1fQ",
 "Node Voltage Method Circuit Analysis With Current Sources"
 ],
+"oct|normal distribution z score": [
+"CjF_yQ2N638",
+"Standard Normal Distribution Tables, Z Scores, Probability & Empirical Rule  - Stats"
+],
 "oct|ohm’s law": [
 "_rSHqvjDksg",
 "Ohm's Law"
@@ -1456,6 +1504,14 @@ EE.videos = {
 "oct|parallel plate capacitor capacitance": [
 "7jJhHtegjto",
 "Parallel Plate Capacitor Physics Problems"
+],
+"oct|photoelectric effect work function": [
+"-LECEvusk8E",
+"Photoelectric Effect, Work Function, Threshold Frequency, Wavelength, Speed & Kinetic Energy, Electr"
+],
+"oct|photon energy wavelength frequency": [
+"PYNSopwd1l4",
+"How To Calculate The Energy of a Photon Given Frequency & Wavelength in nm   Chemistry"
 ],
 "oct|power factor correction": [
 "5uftqyvUKSc",
@@ -1504,6 +1560,10 @@ EE.videos = {
 "oct|series and parallel resistors": [
 "dEuBykX5_B4",
 "Resistors In Series and Parallel Circuits - Keeping It Simple!"
+],
+"oct|standard deviation and variance": [
+"Uk98hiMQgN0",
+"Standard Deviation Formula, Statistics, Variance, Sample and Population Mean"
 ],
 "oct|summing amplifier": [
 "p4FQyOwjhLA",

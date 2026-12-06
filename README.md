@@ -56,6 +56,13 @@ test runner also checks that every loaded tool has a complete lesson:
 
     sh tests/run.sh "tools-X.js,channels.js,learn-X.js"
 
+## Degree maps
+
+`js/degrees.js` lays out the BYU and Texas A&M BS in Electrical Engineering course by course (2026-2027 catalogs),
+links each course to the tools that go with it, and links to the official
+flowcharts and catalog pages. Course data is copied from those sources by hand,
+so update it when the catalog changes.
+
 ## Tests
 
 `tests/run.sh` runs every calculator with its example values in headless
