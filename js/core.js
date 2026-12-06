@@ -200,17 +200,20 @@
       const hay = (t.title + ' ' + t.desc + ' ' + (t.keys || '') + ' ' + t.cat).toLowerCase();
       return words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
-    let h = '';
+    let h = '', navH = '';
     if (!q) {
       h += '<h1>Electrical engineering calculators and tables</h1>' +
         '<p class="intro">' + EE.tools.length + ' tools for coursework and bench work. Each calculator shows the formula it uses, ' +
         'so you can check it against your notes. Pick the unit prefix next to each input. Star the ones you use most.</p>' +
         '<p class="intro">Under each tool is a <b>Learn it</b> section: what the calculation is, how to work it by hand, ' +
         'why the method works, the mistakes people make, and videos from engineering teachers on YouTube.</p>';
+      h += '<p class="hint">Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to open the first result, <kbd>Esc</kbd> to clear.</p>';
+      const rl = recent.map(function (id) { return EE.tools.find(function (t) { return t.id === id; }); }).filter(Boolean);
+      if (rl.length) h += '<h2 class="cat">Recently used</h2><div class="grid">' + rl.map(card).join('') + '</div>';
       const fl = EE.tools.filter(function (t) { return favs.has(t.id); });
       if (fl.length) h += '<h2 class="cat">Favorites</h2><div class="grid">' + fl.map(card).join('') + '</div>';
-      h += '<nav class="jump">' + CATS.filter(function (c) { return EE.tools.some(function (t) { return t.cat === c; }); })
-        .map(function (c) { return '<a href="#" data-jump="' + esc(c) + '">' + c + '</a>'; }).join('') + '</nav>';
+      navH = '<nav class="jump" aria-label="Categories">' + CATS.filter(function (c) { return EE.tools.some(function (t) { return t.cat === c; }); })
+        .map(function (c) { return '<a href="#" data-jump="' + c + '">' + c + ' <span class="count">' + EE.tools.filter(function (t) { return t.cat === c; }).length + '</span></a>'; }).join('') + '</nav>';
     } else {
       h += '<h1>' + list.length + ' result' + (list.length === 1 ? '' : 's') + ' for "' + esc(q) + '"</h1>';
     }
@@ -219,7 +222,7 @@
       if (sub.length) h += '<h2 class="cat" data-cat="' + esc(c) + '">' + c + ' <span class="count">' + sub.length + '</span></h2><div class="grid">' + sub.map(card).join('') + '</div>';
     });
     if (!list.length) h += '<p class="muted">No tools match. Try a shorter search.</p>';
-    app.innerHTML = h;
+    app.innerHTML = navH ? '<div class="home">' + navH + '<div class="hm">' + h + '</div></div>' : h;
   }
 
   // diagram: { xs, logx, xlabel, xq, line, series: [{ name, q or unit, ys }] }
@@ -301,11 +304,23 @@
     outEl.innerHTML = h;
   }
 
+  // Previous and next tool in the same category.
+  function pager(t) {
+    const same = EE.tools.filter(function (x) { return x.cat === t.cat; }), i = same.indexOf(t);
+    const link = function (x, cls, word) { return x ? '<a class="' + cls + '" href="#/' + x.id + '"><span>' + word + ' in ' + t.cat + '</span>' + esc(x.title) + '</a>' : ''; };
+    return '<nav class="pager" aria-label="More tools in this category">' + link(same[i - 1], 'prev', '← Previous') + link(same[i + 1], 'next', 'Next →') + '</nav>';
+  }
+  let recent = load('ee.recent', []);
+  function noteRecent(id) {
+    recent = [id].concat(recent.filter(function (x) { return x !== id; })).slice(0, 6);
+    save('ee.recent', recent);
+  }
+
   function renderTool(t) {
     document.title = t.title + ' | EE Toolbox';
     app.innerHTML = '<p class="crumb"><a href="#">All tools</a> / ' + t.cat + '</p>' +
       '<div class="thead"><h1>' + esc(t.title) + '</h1>' + starBtn(t.id) + '</div>' +
-      '<p class="desc">' + esc(t.desc) + '</p><div id="body"></div>' + lessonHtml(t);
+      '<p class="desc">' + esc(t.desc) + '</p><div class="tool' + (t.inputs ? ' calc' : '') + '"><div id="body"></div>' + lessonHtml(t) + '</div>' + pager(t);
     const body = document.getElementById('body');
     if (t.html) { body.innerHTML = '<div class="panel ref">' + t.html() + '</div>'; return; }
     if (t.custom) { t.custom(body); return; }
@@ -357,13 +372,28 @@
   function route() {
     const m = location.hash.match(/^#\/(.+)$/);
     const t = m && EE.tools.find(function (x) { return x.id === m[1]; });
-    if (t) renderTool(t); else renderHome();
+    if (t) { noteRecent(t.id); renderTool(t); } else renderHome();
     window.scrollTo(0, 0);
   }
 
   EE.start = function () {
     app = document.getElementById('app');
     searchEl = document.getElementById('search');
+    document.getElementById('theme').addEventListener('click', function () {
+      const root = document.documentElement;
+      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.theme = dark ? 'light' : 'dark';
+      save('ee.theme', root.dataset.theme);
+    });
+    document.addEventListener('keydown', function (e) {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); searchEl.focus(); searchEl.select(); }
+      else if (document.activeElement === searchEl && e.key === 'Escape') { searchEl.value = ''; searchEl.blur(); if (!(location.hash.length > 2)) renderHome(); }
+      else if (document.activeElement === searchEl && e.key === 'Enter') {
+        const first = searchEl.value.trim() && app.querySelector('.card a');
+        if (first) { searchEl.value = ''; searchEl.blur(); location.hash = first.getAttribute('href'); }
+      }
+    });
     searchEl.addEventListener('input', function () {
       if (location.hash && location.hash !== '#') { history.pushState(null, '', location.pathname + location.search); }
       renderHome();
