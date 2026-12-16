@@ -38,6 +38,13 @@
   eq('parse no grade', t[6].grade, 'IP');
   eq('parse inline term', [t[7].code, t[7].grade, t[7].term, t[7].cr], ['ENGR 2105', 'A', 'Fall 2026', 1]);
 
+  eq('ocr fix digits', P.ocrFix('MATH 24I3 Calculus I 4,000 4,000 A'), 'MATH 2413 Calculus I 4.000 4.000 A');
+  eq('ocr fix O and joined code', P.ocrFix('ENGR2O5 x ENGR23O5'), 'ENGR2O5 x ENGR 2305');
+  var o = P.parseTranscript(P.ocrFix('PHYS 242S University Physics I 4,000 4,000 B 12,000'));
+  eq('ocr parse', [o[0].code, o[0].grade, o[0].cr], ['PHYS 2425', 'B', 4]);
+  var o2 = P.parseTranscript(P.ocrFix('PHYS 2425      University Physics |                4.000             4.000        Cc            8.000\nMATH 2414      Calculus lI   4.000   4.000   A   16.000\nHIST 1301   United States History |   3.000   0.000   Ww   0.000'));
+  eq('ocr roman and doubled grades', o2.map(function (x) { return x.title + '/' + x.grade; }), ['University Physics I/C', 'Calculus II/A', 'United States History I/W']);
+  eq('overlapping screenshots deduped', P.parseTranscript('2025 Fall\nMATH 2413 Calculus I 4.000 4.000 B 12.000\n2025 Fall\nMATH 2413 Calculus I 4.000 4.000 B 12.000\nMATH 2413 Calculus I 4.000 4.000 A 16.000').length, 2);
   // 2. a realistic record
   var id = 0;
   function c(code, grade, term, src, cr) { id++; return { id: 'c' + id, code: code, title: '', cr: cr != null ? cr : +code.charAt(code.length - 3), term: term || 'Fall 2025', grade: grade, src: src || 'LSC' }; }

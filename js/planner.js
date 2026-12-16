@@ -454,7 +454,9 @@
         out.push({ code: h.code, title: title || LSC.get(h.code) || '', cr: cr || crGuess(h.code), term: term, grade: grade, on: true });
       });
     });
-    return out;
+    // Overlapping screenshots or pages repeat rows: keep one of each course, term and grade.
+    const seen = new Set();
+    return out.filter(function (r) { const k = r.code + '|' + r.term + '|' + r.grade; if (seen.has(k)) return false; seen.add(k); return true; });
   }
   let pdfjsP = null;
   async function pdfLines(file) {
@@ -481,6 +483,61 @@
       });
     }
     return lines;
+  }
+
+  // Screenshots: text recognition with Tesseract.js, which runs in this browser (the image is not uploaded).
+  let tessP = null;
+  function loadTess() {
+    if (!tessP) tessP = new Promise(function (res, rej) {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+      sc.onload = function () { res(window.Tesseract); };
+      sc.onerror = function () { tessP = null; rej(new Error('load')); };
+      document.head.appendChild(sc);
+    });
+    return tessP;
+  }
+  async function prepImage(file) {
+    // Enlarge small screenshots, make them grayscale, and flip dark-mode screenshots to dark text on white.
+    const bmp = await createImageBitmap(file);
+    const k = bmp.width < 1400 ? Math.min(3, 2000 / bmp.width) : 1;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    const img = ctx.getImageData(0, 0, cv.width, cv.height), d = img.data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) { const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = y; sum += y; }
+    if (sum / (d.length / 4) < 110) for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255 - d[i];
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  async function ocrImages(files, status) {
+    const T = await loadTess();
+    let cur = 0;
+    const worker = await T.createWorker('eng', 1, { logger: function (m) {
+      if (m.status === 'recognizing text') status('Reading screenshot ' + (cur + 1) + ' of ' + files.length + ' (' + Math.round(m.progress * 100) + '%)');
+      else if (/load|initializ/.test(m.status)) status('Getting the text reader ready (first time takes a few seconds)');
+    } });
+    await worker.setParameters({ preserve_interword_spaces: '1' });
+    const out = [];
+    for (cur = 0; cur < files.length; cur++) out.push((await worker.recognize(await prepImage(files[cur]))).data.text);
+    await worker.terminate();
+    return ocrFix(out.join('\n'));
+  }
+  function ocrFix(txt) {
+    // Common misreads: letters inside course numbers, commas in 4,000, a stray space in M ATH.
+    return txt
+      .replace(/\b([A-Z]{4})\s?[-–]?\s?([0-9OoIlSsB|]{4})\b/g, function (m, a, b) {
+        return a + ' ' + b.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/[Ss]/g, '5').replace(/B/g, '8');
+      })
+      .replace(/(\d)[,](\d{2,3})\b/g, '$1.$2')
+      .replace(/([A-Za-z]) [|!](?=\s)/g, '$1 I')                // "Composition |" is "Composition I"
+      .replace(/(\s)(?:lI|Il|ll|1I|I1|\|I|I\||\|\|)(?=\s)/g, '$1II') // misread II
+      .replace(/(\s)([A-Za-z])([A-Za-z])(?=\s+\d)/g, function (m, sp, x, y) { // doubled grade letter "Cc 8.000"
+        return x.toLowerCase() === y.toLowerCase() && /[abcdfw]/i.test(x) ? sp + x.toUpperCase() : m;
+      });
   }
 
   // ---------- small UI helpers ----------
@@ -544,11 +601,11 @@
       '<label>Where<select id="a-src">' + opts(SOURCES, lastSrc) + '</select></label>' +
       '<button type="button" class="btn pri" data-act="add">Add course</button></div>' +
       '<p class="note">Start typing a code or a title word. Use <b>In progress</b> for this term and <b>Planned</b> for later terms, so the progress pages can show what is coming.</p></section>' +
-      '<section class="panel"><h2>Fill from a transcript</h2>' +
-      '<p class="note" style="margin-top:0">In myLoneStar, open your unofficial transcript, select all the text and paste it here, or choose the PDF. The file is read in this browser and is not uploaded.</p>' +
+      '<section class="panel" id="txpanel"><h2>Fill from a transcript</h2>' +
+      '<p class="note" style="margin-top:0">In myLoneStar, open your unofficial transcript and either select all the text and paste it here, choose the PDF, or use screenshots: choose them, drag them here, or press Ctrl+V (⌘V on a Mac) after copying one. Files and screenshots are read in this browser and are not uploaded.</p>' +
       '<textarea id="tx" rows="6" placeholder="Paste transcript text, or one course per line, like: MATH 2413 A Fall 2025"></textarea>' +
       '<div class="btns"><button type="button" class="btn pri" data-act="parse">Read the text</button>' +
-      '<label class="btn file">Choose a PDF or text file<input type="file" id="txfile" accept=".pdf,.txt,.csv,text/plain,application/pdf"></label>' +
+      '<label class="btn file">Choose a PDF, screenshot or text file<input type="file" id="txfile" multiple accept=".pdf,.txt,.csv,text/plain,application/pdf,image/*"></label>' +
       '<button type="button" class="btn" data-act="sample">Show an example</button></div><div id="pv">' + previewHtml() + '</div></section></div>';
     h += '<section class="panel"><div class="phead"><h2>My courses <span class="muted">(' + list.length + ')</span></h2><div class="btns">' +
       '<button type="button" class="btn" data-act="export">Export backup</button>' +
@@ -856,7 +913,7 @@
     if (t.id === 'c-ee') { catEE = t.checked; catN = 150; document.getElementById('c-out').innerHTML = catRows(); return; }
     if (t.id === 'c-ac') { catAc = t.checked; catN = 150; document.getElementById('c-out').innerHTML = catRows(); return; }
     if (t.classList.contains('q-gr')) { quick(); return; }
-    if (t.id === 'txfile' && t.files[0]) { readFile(t.files[0]); t.value = ''; return; }
+    if (t.id === 'txfile' && t.files.length) { readFiles(t.files); t.value = ''; return; }
     if (t.id === 'imp' && t.files[0]) { importFile(t.files[0]); t.value = ''; }
   });
   app.addEventListener('click', function (e) {
@@ -912,16 +969,36 @@
     });
     const o = document.getElementById('q-out'); if (o) o.innerHTML = 'GPA: <b>' + (h ? fmt(p / h) : '–') + '</b>' + (h ? ' over ' + crs(h) + ' hours' : '');
   }
-  async function readFile(f) {
+  const isImg = function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name || ''); };
+  let reading = false;
+  async function readFiles(list) {
+    const files = Array.from(list || []);
+    if (!files.length || reading) return;
+    reading = true;
+    const pv = document.getElementById('pv');
+    const status = function (m) { const el = document.getElementById('pv'); if (el) el.innerHTML = '<p class="busy">' + esc(m) + '…</p>'; };
     try {
-      let txt;
-      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { toast('Reading the PDF…'); txt = (await pdfLines(f)).join('\n'); }
-      else txt = await f.text();
-      document.getElementById('tx').value = txt;
-      preview = parseTranscript(txt); document.getElementById('pv').innerHTML = previewHtml();
-      toast('Read ' + f.name + '.');
-    } catch (err) { toast('Could not read that file. Paste the text instead.'); }
+      const parts = [];
+      const imgs = files.filter(isImg);
+      for (const f of files) {
+        if (isImg(f)) continue;
+        if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { status('Reading ' + f.name); parts.push((await pdfLines(f)).join('\n')); }
+        else parts.push(await f.text());
+      }
+      if (imgs.length) parts.push(await ocrImages(imgs, status));
+      const txt = parts.join('\n');
+      const tx = document.getElementById('tx'); if (tx) tx.value = txt;
+      preview = parseTranscript(txt);
+      if (document.getElementById('pv')) document.getElementById('pv').innerHTML = previewHtml();
+      if (imgs.length && preview.length) toast('Read ' + imgs.length + ' screenshot' + (imgs.length === 1 ? '' : 's') + '. Text reading can slip on a letter or digit, so check each row.');
+      else toast('Read ' + files.length + ' file' + (files.length === 1 ? '' : 's') + '.');
+    } catch (err) {
+      if (pv) pv.innerHTML = '';
+      toast(imgs_msg(err));
+    }
+    reading = false;
   }
+  function imgs_msg(err) { return err && err.message === 'load' ? 'Could not load the text reader (it needs an internet connection the first time). Paste the text instead.' : 'Could not read that file. Paste the text instead.'; }
   async function importFile(f) {
     try {
       const s = JSON.parse(await f.text());
@@ -932,6 +1009,19 @@
     } catch (err) { toast('That file is not a planner backup.'); }
   }
 
+  document.addEventListener('paste', function (e) {
+    if (tab !== 'courses' || !e.clipboardData) return;
+    const files = Array.from(e.clipboardData.items || []).filter(function (it) { return it.kind === 'file' && /^image\//.test(it.type); }).map(function (it) { return it.getAsFile(); });
+    if (!files.length) return;
+    e.preventDefault(); readFiles(files);
+  });
+  app.addEventListener('dragover', function (e) { const p = e.target.closest && e.target.closest('#txpanel'); if (p) { e.preventDefault(); p.classList.add('drop'); } });
+  app.addEventListener('dragleave', function (e) { const p = e.target.closest && e.target.closest('#txpanel'); if (p && !p.contains(e.relatedTarget)) p.classList.remove('drop'); });
+  app.addEventListener('drop', function (e) {
+    const p = e.target.closest && e.target.closest('#txpanel'); if (!p) return;
+    e.preventDefault(); p.classList.remove('drop'); readFiles(e.dataTransfer.files);
+  });
+
   // theme toggle shared with the rest of the site
   document.getElementById('theme').addEventListener('click', function () {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -941,6 +1031,6 @@
   });
   const dl = document.getElementById('lsc-codes');
   dl.innerHTML = D.lsc.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
-  window.PLANNER = { parseTranscript: parseTranscript, pdfLines: pdfLines, state: function () { return S; }, set: function (s) { S = s; save(); route(); }, coreAlloc: coreAlloc, asProgress: asProgress, byuGe: byuGe, byuRow: byuRow, byuMaps: byuMaps, BYU_REQ: BYU_REQ, UU_REQ: UU_REQ, uuRow: uuRow, gpaOf: gpaOf, lscGpaList: lscGpaList, allGpa: allGpa, religionNeed: religionNeed };
+  window.PLANNER = { parseTranscript: parseTranscript, pdfLines: pdfLines, ocrImages: ocrImages, ocrFix: ocrFix, state: function () { return S; }, set: function (s) { S = s; save(); route(); }, coreAlloc: coreAlloc, asProgress: asProgress, byuGe: byuGe, byuRow: byuRow, byuMaps: byuMaps, BYU_REQ: BYU_REQ, UU_REQ: UU_REQ, uuRow: uuRow, gpaOf: gpaOf, lscGpaList: lscGpaList, allGpa: allGpa, religionNeed: religionNeed };
   route();
 })();

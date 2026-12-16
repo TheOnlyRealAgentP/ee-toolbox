@@ -73,6 +73,8 @@ a.tile:hover { border-color: var(--accent); }
 .planner .warn a { color: inherit; font-weight: 600; }
 .planner .intro { max-width: 110ch; }
 #pv h3 { margin-top: 14px; }
+#txpanel.drop { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.busy { margin: 12px 0 0; color: var(--accent); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); font-size: 0.92rem; display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 24px); }
 .toast .btn { margin: 0; padding: 3px 10px; }
 @media (max-width: 760px) {
