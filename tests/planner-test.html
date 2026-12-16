@@ -45,6 +45,27 @@
   var o2 = P.parseTranscript(P.ocrFix('PHYS 2425      University Physics |                4.000             4.000        Cc            8.000\nMATH 2414      Calculus lI   4.000   4.000   A   16.000\nHIST 1301   United States History |   3.000   0.000   Ww   0.000'));
   eq('ocr roman and doubled grades', o2.map(function (x) { return x.title + '/' + x.grade; }), ['University Physics I/C', 'Calculus II/A', 'United States History I/W']);
   eq('overlapping screenshots deduped', P.parseTranscript('2025 Fall\nMATH 2413 Calculus I 4.000 4.000 B 12.000\n2025 Fall\nMATH 2413 Calculus I 4.000 4.000 B 12.000\nMATH 2413 Calculus I 4.000 4.000 A 16.000').length, 2);
+  // JSON transcripts
+  var j1 = P.parseTranscript(JSON.stringify({ student: { name: 'Test Student', id: 'ABCD1234' }, terms: [
+    { term: 'Fall 2025', courses: [{ code: 'MATH-2413', title: 'Calculus I', credits: 4, grade: 'B+' }, { subject: 'ENGL', number: '1301', grade: 'A' }] },
+    { semester: 'Spring', year: 2026, classes: [{ course: 'PHYS 2425 - University Physics I', hours: '4.0', finalGrade: '' }, { courseCode: 'HIST1301', units: { value: 3 }, grade: 'Withdrawn' }] },
+    { term: '2026FA', courses: [{ courseCode: 'ENGR 2105', grade: 'Planned' }] }
+  ] }));
+  eq('json generic', j1.map(function (x) { return [x.code, x.grade, x.cr, x.term].join('/'); }),
+    ['MATH 2413/B+/4/Fall 2025', 'ENGL 1301/A/3/Fall 2025', 'PHYS 2425/IP/4/Spring 2026', 'HIST 1301/W/3/Spring 2026', 'ENGR 2105/PL/1/Fall 2026']);
+  eq('json titles', [j1[0].title, j1[1].title.length > 2, j1[2].title], ['Calculus I', true, 'University Physics I']);
+  var pesc = { CollegeTranscript: { Student: { AcademicRecord: [{ AcademicSession: [
+    { AcademicSessionDetail: { SessionDesignator: '2025-08', SessionName: 'FALL 2025' }, Course: [
+      { CourseSubjectAbbreviation: 'MATH', CourseNumber: '2414', CourseTitle: 'CALCULUS II', CourseCreditValue: '4.00', CourseAcademicGrade: 'A' },
+      { CourseSubjectAbbreviation: 'ENGR', CourseNumber: '1201', CourseTitle: 'INTRO TO ENGINEERING', CourseCreditValue: '2.00', CourseAcademicGrade: 'C' }] },
+    { AcademicSessionDetail: { SessionDesignator: '2026-01' }, Course: { CourseSubjectAbbreviation: 'GOVT', CourseNumber: '2305', CourseCreditValue: 3, CourseAcademicGrade: 'B' } }
+  ] }] } } };
+  var j2 = P.parseJson(pesc);
+  eq('json pesc', j2.map(function (x) { return [x.code, x.grade, x.cr, x.term].join('/'); }), ['MATH 2414/A/4/Fall 2025', 'ENGR 1201/C/2/Fall 2025', 'GOVT 2305/B/3/Spring 2026']);
+  var j3 = P.parseTranscript(JSON.stringify({ v: 1, courses: [{ id: 'x1', code: 'MATH 2413', title: 'Calculus I', cr: 4, term: 'Fall 2025', grade: 'A-', src: 'LSC' }], schools: [] }));
+  eq('json planner backup', [j3.length, j3[0].code, j3[0].grade, j3[0].term], [1, 'MATH 2413', 'A-', 'Fall 2025']);
+  eq('bad json falls back to text', P.parseTranscript('{ MATH 2413 Calculus I 4.000 A').length, 1);
+  eq('json no courses', P.parseTranscript('{"name":"Lone Star College","gpa":3.5}').length, 0);
   // 2. a realistic record
   var id = 0;
   function c(code, grade, term, src, cr) { id++; return { id: 'c' + id, code: code, title: '', cr: cr != null ? cr : +code.charAt(code.length - 3), term: term || 'Fall 2025', grade: grade, src: src || 'LSC' }; }
@@ -118,8 +139,19 @@
     var v = document.getElementById('view').innerHTML;
     if (v.length > 200) pass++; else { fail++; LOG.push('FAIL render ' + tb); }
   });
-  try { localStorage.removeItem('ee.planner'); } catch (e) {}
-  document.getElementById('o').textContent = LOG.concat(ERR.map(function (e) { return 'ERROR ' + e; })).join('\n') + '\nSUMMARY pass ' + pass + ' fail ' + fail + ' errors ' + ERR.length;
+  // 4. a .json file through the real file input
+  location.hash = 'courses'; window.dispatchEvent(new HashChangeEvent('hashchange'));
+  var inp = document.getElementById('txfile'), dt = new DataTransfer();
+  dt.items.add(new File([JSON.stringify(pesc)], 'transcript.json', { type: 'application/json' }));
+  inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+  var tries = 0;
+  (function wait() {
+    var pv = document.getElementById('pv'), h = pv ? pv.innerHTML : '';
+    if (!/GOVT 2305/.test(h) && ++tries < 40) return setTimeout(wait, 50);
+    eq('json file input preview', ['MATH 2414', 'ENGR 1201', 'GOVT 2305'].map(function (k) { return h.indexOf(k) >= 0; }), [true, true, true]);
+    try { localStorage.removeItem('ee.planner'); } catch (e) {}
+    document.getElementById('o').textContent = LOG.concat(ERR.map(function (e) { return 'ERROR ' + e; })).join('\n') + '\nSUMMARY pass ' + pass + ' fail ' + fail + ' errors ' + ERR.length;
+  })();
 })();
 </script>
 </body></html>

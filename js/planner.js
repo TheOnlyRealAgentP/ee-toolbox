@@ -425,6 +425,7 @@
   const TERM_RE = /\b(Fall|Spring|Summer)(?:\s+(?:I{1,2}|1|2|Session\s+\w+))?\s*,?\s+(20\d\d|19\d\d)\b|\b(20\d\d|19\d\d)\s+(Fall|Spring|Summer)\b/i;
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
   function parseTranscript(txt) {
+    if (looksJson(txt)) { try { return parseJson(JSON.parse(txt.replace(/^\uFEFF/, ''))); } catch (e) { /* not valid JSON: read it as text */ } }
     const out = []; let term = '';
     txt.split(/\r?\n/).forEach(function (raw) {
       let line = raw.replace(/ /g, ' ');
@@ -454,10 +455,111 @@
         out.push({ code: h.code, title: title || LSC.get(h.code) || '', cr: cr || crGuess(h.code), term: term, grade: grade, on: true });
       });
     });
-    // Overlapping screenshots or pages repeat rows: keep one of each course, term and grade.
-    const seen = new Set();
-    return out.filter(function (r) { const k = r.code + '|' + r.term + '|' + r.grade; if (seen.has(k)) return false; seen.add(k); return true; });
+    return dedupeRows(out);
   }
+  // Overlapping screenshots or pages repeat rows: keep one of each course, term and grade.
+  function dedupeRows(rows) {
+    const seen = new Set();
+    return rows.filter(function (r) { const k = r.code + '|' + r.term + '|' + r.grade; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+
+  // JSON transcripts. There is no single standard, so this walks the whole file and takes any object that
+  // looks like a course: a course code (or a subject plus a number), with a title, credits, grade and term
+  // when present. Field names are matched loosely (case, spaces, _ and - ignored) and include the PESC
+  // names used by electronic transcripts (CourseSubjectAbbreviation, CourseNumber, CourseAcademicGrade...).
+  const nk = function (k) { return String(k).toLowerCase().replace(/[^a-z]/g, ''); };
+  const JK = {
+    code: ['code', 'coursecode', 'courseid', 'course', 'coursedesignator', 'catalogcourseid', 'coursename', 'class'],
+    subj: ['subject', 'subjectcode', 'subj', 'dept', 'department', 'prefix', 'rubric', 'discipline', 'coursesubjectabbreviation', 'subjectabbreviation'],
+    num: ['number', 'num', 'coursenumber', 'catalognumber', 'catalognbr', 'catnbr', 'courseno', 'coursenum'],
+    title: ['title', 'coursetitle', 'longtitle', 'name', 'description', 'coursedescription', 'descr'],
+    cr: ['credits', 'credit', 'credithours', 'cr', 'hours', 'units', 'sch', 'semesterhours', 'coursecreditvalue', 'attempted', 'attemptedhours', 'unitsattempted', 'unitstaken', 'coursecreditearned', 'earned', 'earnedhours'],
+    grade: ['grade', 'finalgrade', 'lettergrade', 'officialgrade', 'gradeearned', 'courseacademicgrade', 'mark'],
+    term: ['term', 'termname', 'termdescription', 'semester', 'session', 'sessionname', 'sessiondesignator', 'academicterm', 'period', 'termcode'],
+    year: ['year', 'termyear', 'academicyear', 'sessionyear'],
+    season: ['season']
+  };
+  function jget(o, keys) {
+    const m = {}; Object.keys(o).forEach(function (k) { m[nk(k)] = k; });
+    for (let i = 0; i < keys.length; i++) {
+      const k = m[keys[i]];
+      if (k === undefined || o[k] == null || o[k] === '') continue;
+      let v = o[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const inner = ['value', '#text', 'text', 'name', 'code', 'description'].map(function (x) { return v[x]; }).find(function (x) { return x != null && typeof x !== 'object'; });
+        if (inner === undefined) continue;
+        v = inner;
+      }
+      if (typeof v !== 'object') return { k: k, v: v };
+    }
+    return null;
+  }
+  const SEASON = { FA: 'Fall', FALL: 'Fall', SP: 'Spring', SPR: 'Spring', SPRING: 'Spring', SU: 'Summer', SUM: 'Summer', SUMMER: 'Summer' };
+  function jterm(t, y, se) {
+    const yr = y ? String(y.v).match(/(19|20)\d\d/) : null;
+    if (t) {
+      const v = String(t.v).trim(), m = TERM_RE.exec(v);
+      if (m) return m[1] ? cap(m[1]) + ' ' + m[2] : cap(m[4]) + ' ' + m[3];
+      let x = /^(FALL|FA|SPRING|SPR|SP|SUMMER|SUM|SU)\s*'?-?\s*(\d{2}|\d{4})$/i.exec(v) || null;
+      if (x) return SEASON[x[1].toUpperCase()] + ' ' + (x[2].length === 2 ? '20' + x[2] : x[2]);
+      x = /^(\d{4})\s*-?\s*(FALL|FA|SPRING|SPR|SP|SUMMER|SUM|SU)$/i.exec(v);
+      if (x) return SEASON[x[2].toUpperCase()] + ' ' + x[1];
+      x = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(v); // PESC session start like 2025-08 or 2025-08-25
+      if (x) { const mo = +x[2]; return (mo <= 5 ? 'Spring ' : mo <= 7 ? 'Summer ' : 'Fall ') + x[1]; }
+      if (/^(fall|spring|summer)$/i.test(v) && yr) return cap(v) + ' ' + yr[0];
+      if (v.length <= 40 && /[a-z]/i.test(v) && /\d{4}/.test(v)) return v;
+    }
+    if (se && yr && /^(fall|spring|summer)$/i.test(String(se.v).trim())) return cap(String(se.v).trim()) + ' ' + yr[0];
+    return '';
+  }
+  function jgrade(g) {
+    const v = g == null ? '' : String(g).trim().toUpperCase();
+    if (!v || /^IN ?PROGRESS|^ENROLLED|^CURRENT/.test(v)) return 'IP';
+    if (/^PLANNED/.test(v)) return 'PL';
+    if (/^WITHDR/.test(v)) return 'W';
+    if (v === 'A+') return 'A';
+    if (GLABEL[v]) return v;
+    if (GRADE_TOK.test(v)) return MAPG[v] || v;
+    return 'IP';
+  }
+  function jcourse(o) {
+    let code = '', title = '';
+    const c = jget(o, JK.code);
+    if (c) { const m = String(c.v).toUpperCase().match(/\b([A-Z]{2,5})\s*[-_ ]?\s*(\d{4})[A-Z]?\b/); if (m) code = m[1] + ' ' + m[2]; }
+    if (!code) {
+      const sj = jget(o, JK.subj), n = jget(o, JK.num);
+      if (sj && n && /^[A-Za-z]{2,5}$/.test(String(sj.v).trim()) && /^\d{4}[A-Za-z]?$/.test(String(n.v).trim())) code = String(sj.v).trim().toUpperCase() + ' ' + String(n.v).trim().slice(0, 4);
+    }
+    const t = jget(o, JK.title);
+    if (!code && t) { const m = /^\s*([A-Za-z]{2,5})\s*-?\s*(\d{4})[A-Za-z]?\b\s*[-:–]?\s*(.*)$/.exec(String(t.v)); if (m) { code = m[1].toUpperCase() + ' ' + m[2]; title = m[3]; } }
+    if (!code) return null;
+    if (!title && t && !/^\s*[A-Za-z]{2,5}\s*-?\s*\d{4}\s*$/.test(String(t.v))) title = String(t.v).trim();
+    if (!title && c) { const m = /^\s*[A-Za-z]{2,5}\s*[-_ ]?\s*\d{4}[A-Za-z]?\s*[-:–]?\s*(.+)$/.exec(String(c.v)); if (m) title = m[1].trim(); }
+    const cr = jget(o, JK.cr), g = jget(o, JK.grade);
+    const crn = cr ? parseFloat(String(cr.v)) : NaN;
+    return { code: code, title: (title.length > 2 ? title : '') || LSC.get(code) || title, cr: crn > 0 && crn <= 12 ? crn : crGuess(code), grade: jgrade(g && g.v), on: true };
+  }
+  function parseJson(root) {
+    const out = [];
+    (function walk(node, term) {
+      if (Array.isArray(node)) { node.forEach(function (n) { walk(n, term); }); return; }
+      if (!node || typeof node !== 'object') return;
+      const tOf = function (o) { return jterm(jget(o, JK.term), jget(o, JK.year), jget(o, JK.season)); };
+      let tt = tOf(node);
+      if (!tt) { // PESC keeps the term in a child object (AcademicSessionDetail) beside the course list
+        Object.keys(node).some(function (k) { const v = node[k]; if (v && typeof v === 'object' && !Array.isArray(v) && !jcourse(v)) tt = tOf(v); return !!tt; });
+      }
+      if (tt) term = tt;
+      let o = node;
+      const ck = Object.keys(node).find(function (k) { return JK.code.indexOf(nk(k)) >= 0 && node[k] && typeof node[k] === 'object' && !Array.isArray(node[k]); });
+      if (ck) { o = Object.assign({}, node); delete o[ck]; Object.keys(node[ck]).forEach(function (k) { if (!(k in o)) o[k] = node[ck][k]; }); }
+      const c = jcourse(o);
+      if (c) { c.term = term; out.push(c); return; }
+      Object.keys(node).forEach(function (k) { if (node[k] && typeof node[k] === 'object') walk(node[k], term); });
+    })(root, '');
+    return dedupeRows(out);
+  }
+  function looksJson(txt) { return /^\s*[[{]/.test(txt.replace(/^\uFEFF/, '')); }
   let pdfjsP = null;
   async function pdfLines(file) {
     if (!pdfjsP) pdfjsP = import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(function (lib) {
@@ -602,10 +704,10 @@
       '<button type="button" class="btn pri" data-act="add">Add course</button></div>' +
       '<p class="note">Start typing a code or a title word. Use <b>In progress</b> for this term and <b>Planned</b> for later terms, so the progress pages can show what is coming.</p></section>' +
       '<section class="panel" id="txpanel"><h2>Fill from a transcript</h2>' +
-      '<p class="note" style="margin-top:0">In myLoneStar, open your unofficial transcript and either select all the text and paste it here, choose the PDF, or use screenshots: choose them, drag them here, or press Ctrl+V (⌘V on a Mac) after copying one. Files and screenshots are read in this browser and are not uploaded.</p>' +
+      '<p class="note" style="margin-top:0">In myLoneStar, open your unofficial transcript and either select all the text and paste it here, choose the PDF or a JSON transcript, or use screenshots: choose them, drag them here, or press Ctrl+V (⌘V on a Mac) after copying one. JSON can also be pasted into the box. Files and screenshots are read in this browser and are not uploaded.</p>' +
       '<textarea id="tx" rows="6" placeholder="Paste transcript text, or one course per line, like: MATH 2413 A Fall 2025"></textarea>' +
       '<div class="btns"><button type="button" class="btn pri" data-act="parse">Read the text</button>' +
-      '<label class="btn file">Choose a PDF, screenshot or text file<input type="file" id="txfile" multiple accept=".pdf,.txt,.csv,text/plain,application/pdf,image/*"></label>' +
+      '<label class="btn file">Choose a PDF, screenshot, JSON or text file<input type="file" id="txfile" multiple accept=".pdf,.json,.txt,.csv,text/plain,application/json,application/pdf,image/*"></label>' +
       '<button type="button" class="btn" data-act="sample">Show an example</button></div><div id="pv">' + previewHtml() + '</div></section></div>';
     h += '<section class="panel"><div class="phead"><h2>My courses <span class="muted">(' + list.length + ')</span></h2><div class="btns">' +
       '<button type="button" class="btn" data-act="export">Export backup</button>' +
@@ -978,17 +1080,22 @@
     const pv = document.getElementById('pv');
     const status = function (m) { const el = document.getElementById('pv'); if (el) el.innerHTML = '<p class="busy">' + esc(m) + '…</p>'; };
     try {
-      const parts = [];
+      const parts = [], jsonRows = [], jsonText = [];
       const imgs = files.filter(isImg);
       for (const f of files) {
         if (isImg(f)) continue;
-        if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { status('Reading ' + f.name); parts.push((await pdfLines(f)).join('\n')); }
-        else parts.push(await f.text());
+        if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { status('Reading ' + f.name); parts.push((await pdfLines(f)).join('\n')); continue; }
+        const body = await f.text();
+        if (looksJson(body)) {
+          let j = null; try { j = JSON.parse(body.replace(/^\uFEFF/, '')); } catch (e) { j = null; }
+          if (j) { jsonRows.push.apply(jsonRows, parseJson(j)); jsonText.push(body); continue; }
+        }
+        parts.push(body);
       }
       if (imgs.length) parts.push(await ocrImages(imgs, status));
       const txt = parts.join('\n');
-      const tx = document.getElementById('tx'); if (tx) tx.value = txt;
-      preview = parseTranscript(txt);
+      const tx = document.getElementById('tx'); if (tx) tx.value = txt || jsonText.join('\n');
+      preview = dedupeRows(jsonRows.concat(txt ? parseTranscript(txt) : []));
       if (document.getElementById('pv')) document.getElementById('pv').innerHTML = previewHtml();
       if (imgs.length && preview.length) toast('Read ' + imgs.length + ' screenshot' + (imgs.length === 1 ? '' : 's') + '. Text reading can slip on a letter or digit, so check each row.');
       else toast('Read ' + files.length + ' file' + (files.length === 1 ? '' : 's') + '.');
@@ -1031,6 +1138,6 @@
   });
   const dl = document.getElementById('lsc-codes');
   dl.innerHTML = D.lsc.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
-  window.PLANNER = { parseTranscript: parseTranscript, pdfLines: pdfLines, ocrImages: ocrImages, ocrFix: ocrFix, state: function () { return S; }, set: function (s) { S = s; save(); route(); }, coreAlloc: coreAlloc, asProgress: asProgress, byuGe: byuGe, byuRow: byuRow, byuMaps: byuMaps, BYU_REQ: BYU_REQ, UU_REQ: UU_REQ, uuRow: uuRow, gpaOf: gpaOf, lscGpaList: lscGpaList, allGpa: allGpa, religionNeed: religionNeed };
+  window.PLANNER = { parseTranscript: parseTranscript, parseJson: parseJson, pdfLines: pdfLines, ocrImages: ocrImages, ocrFix: ocrFix, state: function () { return S; }, set: function (s) { S = s; save(); route(); }, coreAlloc: coreAlloc, asProgress: asProgress, byuGe: byuGe, byuRow: byuRow, byuMaps: byuMaps, BYU_REQ: BYU_REQ, UU_REQ: UU_REQ, uuRow: uuRow, gpaOf: gpaOf, lscGpaList: lscGpaList, allGpa: allGpa, religionNeed: religionNeed };
   route();
 })();
