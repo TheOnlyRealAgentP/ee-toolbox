@@ -37,6 +37,7 @@
       html: function () {
         let h = '<p>' + P.intro + '</p>' +
           '<p class="dsrc"><b>Official sources:</b> ' + P.src.map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener">' + s[0] + '</a>'; }).join(' · ') + '</p>' +
+          '<p class="note">Coming from Lone Star College? The <a href="planner.html">course and transfer planner</a> checks your courses against these requirements.</p>' +
           '<p class="note">Hover over or tap a course to see what it needs (amber) and what it leads to (green). Open “tools on this site” for the calculators and lessons that go with it. ' +
           'Requirements change, so confirm your plan with the catalog and your advisor.</p>' +
           '<div class="dmap">' + P.cols.map(function (col) {
@@ -274,5 +275,109 @@
       { t: 'What this site does not cover',
         p: 'There are no tools here for programming (CSCE 120), machine learning (ECEN 250, 427, 429), medical imaging (ECEN 410 to 412), VLSI and digital integrated circuit design (ECEN 454, 468, 474, 475), or device fabrication (ECEN 440, 472). Chemistry, core curriculum, and design laboratory courses have no calculators.' }
     ]
+  });
+  const GE = function (t, n) { return ['', t, n == null ? 3 : n, '', '', '']; };
+  page({
+    id: 'deg-uofu-ee',
+    title: 'University of Utah Electrical Engineering degree map',
+    desc: 'The University of Utah BS in Electrical Engineering (2026–2027) as the department’s sample four-year plan, with the tools and lessons that go with each course.',
+    keys: 'utah u of u university of utah degree plan flowchart map courses semester ece electrical curriculum major',
+    intro: 'This follows the ECE department’s <b>2026–2027 sample four-year plan for the BS in Electrical Engineering</b> (traditional calculus path) and its degree checklist. ' +
+      'Math courses need a C or better and the other major courses a C− or better, all letter graded. The degree needs 120 hours, 40 of them upper division, and a 2.5 GPA overall and in U ECE and CS courses. ' +
+      'The prerequisites shown follow the arrows on the department plan. Students coming from Lone Star can check their courses against this list in the <a href="planner.html#utah">transfer planner</a>.',
+    src: [
+      ['Department degree requirements', 'https://www.ece.utah.edu/ee-requirements/'],
+      ['EE checklist (PDF)', 'https://www.ece.utah.edu/wp-content/uploads/2026/02/EE-Checklist-Feb-4-2026.pdf'],
+      ['Sample plan 2026–27, traditional calculus (PDF)', 'https://www.ece.utah.edu/wp-content/uploads/2026/09/EE-Trad.-Math-Flowchart-Sep.-15-1.pdf'],
+      ['Sample plan 2026–27, engineering calculus (PDF)', 'https://www.ece.utah.edu/wp-content/uploads/2026/09/EE-Engr.-Math-Flowchart-Sept-2026.pdf'],
+      ['Catalog: ELENBS', 'https://catalog.utah.edu/programs/ELENBS']
+    ],
+    cols: [
+      { t: 'Semester 1', s: 'Year 1 Fall · 14 hr', c: [
+        ['ECE 1220', 'Introduction to ECE, Circuits and Systems', 3, '', 'ohm divider res-combo current-divider dc-solver led', ''],
+        ['MATH 1210', 'Calculus I', 4, '', '', ML],
+        ['CS 1400', 'Introduction to Programming', 4, '', '', ''],
+        GE('General education, such as QUEST (social science or humanities, diversity, ethics)')
+      ] },
+      { t: 'Semester 2', s: 'Year 1 Spring · 14 hr', c: [
+        ['ECE 1230', 'Circuits and Systems I, with lab ECE 1235', 3, 'ECE 1220', CIRC, 'Taken alongside MATH 1220.'],
+        ['MATH 1220', 'Calculus II', 4, 'MATH 1210', '', ML],
+        ['PHYS 2210', 'Physics for Scientists and Engineers I', 4, 'MATH 1210', '', ''],
+        GE('General education, such as Writing 1')
+      ] },
+      { t: 'Semester 3', s: 'Year 2 Fall · 14 hr', c: [
+        ['ECE 2280', 'Circuits and Systems II, with lab ECE 2285', 4, 'ECE 1230', ELEC + ' ' + CIRC, ''],
+        ['MATH 2210', 'Calculus III', 3, 'MATH 1220', 'em-maxwell', ML],
+        ['PHYS 2220', 'Physics for Scientists and Engineers II', 4, 'PHYS 2210', PHYS2, ''],
+        GE('General education, such as American Institutions')
+      ] },
+      { t: 'Semester 4', s: 'Year 2 Spring · 14 hr', c: [
+        ['', 'Breadth elective 1', 3, '', '', 'The department recommends ECE 3610. See the list below.'],
+        ['MATH 2250', 'Differential Equations and Linear Algebra', 4, 'MATH 2210', 'ref-laplace rc-rl rlc-step ct-first-order ct-second-order gn-linsolve', 'Or MATH 2270 and MATH 2280.'],
+        ['CS 1410', 'Object-Oriented Programming', 4, 'CS 1400', '', 'CS 1420 can replace CS 1400 and 1410.'],
+        GE('General education, such as Writing 2')
+      ] },
+      { t: 'Semester 5', s: 'Year 3 Fall · 13–14 hr', c: [
+        ['', 'Breadth elective 2', '3–4', '', '', 'From a different area than breadth elective 1.'],
+        ['ECE 3500', 'Signals and Systems, with lab ECE 3505', 4, 'MATH 2250,ECE 2280', SIG, ''],
+        GE('General education, such as life science'),
+        GE('General education, such as ECE 1030 (international and ethics)')
+      ] },
+      { t: 'Semester 6', s: 'Year 3 Spring · 13–14 hr', c: [
+        ['ECE 3900', 'Junior Seminar', 1, '', '', 'Taken with the upper-division writing course.'],
+        ['ECE 3030', 'Technical Communication and Writing for Engineers', 3, '', '', 'Or WRTG 3015 with COMM 1020.'],
+        ['ECE 3530', 'Engineering Probability and Statistics', 3, '', 'gn-stats gn-prob cm-ber cm-noise', 'Or CS 3130.'],
+        ['', 'ECE technical elective (3000 level)', '3–4', '', '', ''],
+        GE('General education, such as fine arts')
+      ] },
+      { t: 'Semester 7', s: 'Year 4 Fall · 13–16 hr', c: [
+        ['ECE 4900', 'Senior Clinic I', 4, 'ECE 3900,ECE 3030', 'gn-tolerance pe-efficiency wp-trace', ''],
+        ['', 'ECE technical elective (3000 level)', '3–4', '', '', ''],
+        ['', 'ECE depth elective (5000 level)', '3–4', '', '', ''],
+        ['', 'Unrestricted ECE technical elective', 3, '', '', 'Any ECE course at the 3000 level or above.']
+      ] },
+      { t: 'Semester 8', s: 'Year 4 Spring · 13–14 hr', c: [
+        ['ECE 4910', 'Senior Clinic II', 4, 'ECE 4900', '', ''],
+        ['', 'ECE technical elective (3000 level)', '3–4', '', '', ''],
+        ['', 'More technical or math/science electives, if needed', 3, '', '', 'To reach 30 math/science credits and 120 hours.'],
+        GE('Remaining general education, if needed')
+      ] }
+    ],
+    groups: [
+      { t: 'Breadth electives (2 courses from different areas, C− or better)',
+        p: 'Two courses, 6 to 8 credits in all, from two different areas. Check each course’s credits and prerequisites in the U of U catalog.',
+        c: [
+        ['ECE 3110', 'Analog Circuit Design', '', '', '@Op-amps sd-bjt-amp sd-mosfet-amp sd-diffpair sd-mirror fl-bode', 'Circuits, solid state and MEMS. Spring only.'],
+        ['ECE 3200', 'Semiconductor Device Physics', '', '', SEMI + ' em-photon', 'Circuits, solid state and MEMS.'],
+        ['ECE 3300', 'Fundamentals of Electromagnetics, with lab ECE 3305', '', '', EM, 'Electromagnetics and optics.'],
+        ['ECE 3600', 'Introduction to Electric Power Engineering', '', '', '@Power_systems @Machines_and_transformers', 'Power, controls and robotics.'],
+        ['ECE 3610', 'Introduction to Robotics and AI', '', '', 'ct-pid-tune ct-pid-discrete mt-dc-motor mt-stepper mt-gear', 'Power, controls and robotics. The department recommends this one.'],
+        ['ECE 5615', 'Classical Control Systems', '', '', '@Control_systems', 'Power, controls and robotics.'],
+        ['ECE 3700', 'Digital System Design', '', '', LOGIC, 'Digital design and computer engineering. Also counts as quantitative intensive.'],
+        ['ECE 3810', 'Computer Architecture', '', '', ARCH, 'Digital design and computer engineering.']
+      ] },
+      { t: 'Technical electives (21 credits)',
+        p: '15 credits with a C− or better: one 5000-level depth course, three ECE courses at the 3000 level or above, and one unrestricted ECE course at the 3000 level or above (such as ECE 3970, 3980 or 3990). The other 6 credits (D− or better) can be engineering, computer science, math or science classes, including ones taken toward a minor or certificate. The department publishes the current elective list on its advising pages.' },
+      { t: 'General education',
+        p: 'First experience, American institutions, Writing 1 and 2, quantitative literacy, humanities, fine arts, life science, physical science, social science, upper-division writing, diversity, international, and quantitative intensive. The math, physics, ECE 3030 and ECE 3530 courses in the major cover quantitative literacy, physical science, upper-division writing and quantitative intensive.' },
+      { t: 'What this site does not cover',
+        p: 'There are no tools here for programming (CS 1400, CS 1410), robotics and AI beyond motor and PID basics (ECE 3610), or the senior clinic. Writing and general education courses have no calculators.' }
+    ]
+  });
+
+  EE.add({
+    id: 'deg-planner', cat: 'Degree maps', title: 'Course and transfer planner',
+    desc: 'Track courses and grades, compute GPA, check Lone Star College EE AS progress, and see how each course transfers to BYU and the University of Utah.',
+    keys: 'planner transfer gpa calculator grades transcript lone star lsc byu utah uofu progress tracker courses taken remaining',
+    html: function () {
+      return '<p>A separate page for students at Lone Star College heading to a university electrical engineering program. It keeps a list of the courses you have taken with their grades, and you can fill it in by hand or by pasting your unofficial transcript. It shows:</p>' +
+        '<ul><li>Your GPA (Lone Star’s way and every attempt), a what-if projection, and the grades needed to reach a target</li>' +
+        '<li>What is done and left for the Lone Star Electrical Engineering AS and the 42-hour Texas Core</li>' +
+        '<li>How each course transfers to BYU, from BYU’s own equivalency list, and what is left for the BYU EE degree and University Core</li>' +
+        '<li>Likely University of Utah matches and what is left for the U of U EE degree</li>' +
+        '<li>The full Lone Star 2026–2027 course catalog with transfer notes, and a place to track any other school</li></ul>' +
+        '<p>Everything stays in your browser. Nothing is uploaded.</p>' +
+        '<p><a class="btn" href="planner.html">Open the planner</a></p>';
+    }
   });
 })();

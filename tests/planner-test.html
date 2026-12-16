@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>planner test</title></head>
+<body>
+<button id="theme"></button><div id="sum"></div><nav id="tabs"></nav><section id="view"></section><datalist id="lsc-codes"></datalist><div id="toast" hidden></div>
+<pre id="o"></pre>
+<script>
+  var LOG = [], ERR = [];
+  window.onerror = function (m, s, l) { ERR.push(m + ' @' + l); };
+  try { localStorage.removeItem('ee.planner'); } catch (e) {}
+</script>
+<script src="../js/planner-data.js"></script>
+<script src="../js/planner.js"></script>
+<script>
+(function () {
+  var P = window.PLANNER, pass = 0, fail = 0;
+  function eq(name, got, want) {
+    var ok = typeof want === 'number' ? Math.abs(got - want) < 1e-6 : JSON.stringify(got) === JSON.stringify(want);
+    if (ok) pass++; else { fail++; LOG.push('FAIL ' + name + ': got ' + JSON.stringify(got) + ' want ' + JSON.stringify(want)); }
+  }
+  // 1. transcript parsing
+  var t = P.parseTranscript([
+    'Beginning of Undergraduate Record', '2025 Fall', 'Lone Star College-Tomball',
+    'Course Description Attempted Earned Grade Points',
+    'ENGL 1301   COMPOSITION I            3.000  3.000  A   12.000',
+    'MATH 2413   Calculus I               4.000  4.000  B   12.000',
+    'PHYS 2425 University Physics I 4.000 4.000 C 8.000',
+    'Spring 2026',
+    'MATH 2414   Calculus II              4.000  0.000      0.000',
+    'HIST 1301 United States History I 3.000 0.000 W 0.000',
+    'GOVT 2305, A', 'MATH 2415 Calculus III', 'ENGR 2105 A Fall 2026'
+  ].join('\n'));
+  eq('parse count', t.length, 8);
+  eq('parse 1', [t[0].code, t[0].grade, t[0].cr, t[0].term, t[0].title], ['ENGL 1301', 'A', 3, 'Fall 2025', 'Composition I']);
+  eq('parse roman I title', [t[2].title, t[2].grade], ['University Physics I', 'C']);
+  eq('parse in progress', [t[3].code, t[3].grade, t[3].term], ['MATH 2414', 'IP', 'Spring 2026']);
+  eq('parse W', t[4].grade, 'W');
+  eq('parse csv-ish', [t[5].code, t[5].grade, t[5].cr], ['GOVT 2305', 'A', 3]);
+  eq('parse no grade', t[6].grade, 'IP');
+  eq('parse inline term', [t[7].code, t[7].grade, t[7].term, t[7].cr], ['ENGR 2105', 'A', 'Fall 2026', 1]);
+
+  // 2. a realistic record
+  var id = 0;
+  function c(code, grade, term, src, cr) { id++; return { id: 'c' + id, code: code, title: '', cr: cr != null ? cr : +code.charAt(code.length - 3), term: term || 'Fall 2025', grade: grade, src: src || 'LSC' }; }
+  P.set({ v: 1, schools: [], courses: [
+    c('MATH 2413', 'C', 'Fall 2024'), c('MATH 2413', 'A', 'Spring 2025'),   // repeat: higher grade counts at Lone Star
+    c('ENGL 1301', 'A'), c('ENGL 1302', 'B'), c('CHEM 1411', 'B'), c('ENGR 1201', 'A'),
+    c('MATH 2414', 'B'), c('PHYS 2425', 'A'), c('ENGR 2304', 'A'), c('MATH 2415', 'B'),
+    c('PHYS 2426', 'B'), c('HIST 1301', 'A'), c('GOVT 2305', 'B'), c('ENGR 2305', 'A'), c('ENGR 2105', 'A'),
+    c('MATH 2320', 'IP', 'Spring 2026'), c('ARTS 1301', 'PL', 'Fall 2026'), c('MATH 0314', 'A', 'Fall 2023')
+  ] });
+  var L = P.gpaOf(P.lscGpaList());
+  // LSC list: MATH 2413 A(4) + ENGL1301 A3 + ENGL1302 B3 + CHEM B4 + ENGR1201 A2 + MATH2414 B4 + PHYS2425 A4 + ENGR2304 A3 + MATH2415 B4 + PHYS2426 B4 + HIST A3 + GOVT B3 + ENGR2305 A3 + ENGR2105 A1 + MATH0314 A3
+  var hrs = 4 + 3 + 3 + 4 + 2 + 4 + 4 + 3 + 4 + 4 + 3 + 3 + 3 + 1 + 3;
+  var pts = 16 + 12 + 9 + 12 + 8 + 12 + 16 + 12 + 12 + 12 + 12 + 9 + 12 + 4 + 12;
+  eq('LSC GPA hours', L.h, hrs);
+  eq('LSC GPA', L.g, pts / hrs);
+  var A = P.gpaOf(P.allGpa());
+  eq('every attempt GPA', A.g, (pts + 8) / (hrs + 4));
+  var core = P.coreAlloc();
+  // 10: ENGL1301+1302 = 6; 20: MATH 2413 (3 of 4); 30: CHEM 4 + PHYS2425 4 = 8 -> 6, 2 to CAO; 60: HIST 1301 3; 70: GOVT 3; 90: 2 from science + PHYS 2426 4 = 6
+  eq('core 30 overflow', core.res['90'].from30, 2);
+  eq('core total', core.tot, 6 + 3 + 6 + 0 + 0 + 3 + 3 + 0 + 6);
+  var as = P.asProgress();
+  // named done: 2413 4, 2414 4, 2415 4, 2425 4, 2426 4, CHEM 4, ENGL 1301 3, ENGR 1201 2, ENGR 2304 3, circuits 4 = 36
+  // core slot: ENGL 1302 3 + HIST 1301 3 = 6; engr/core slot: GOVT 2305 3 (of 5); any-academic slot: 0 left (MATH 0314 is developmental)
+  eq('AS hours', as.hrs, 36 + 6 + 3);
+  var M = P.byuMaps(), R = {};
+  P.BYU_REQ.forEach(function (g) { g.rows.forEach(function (r) { R[r.c || r.t] = P.byuRow(r, M).st; }); });
+  eq('BYU MATH 112', R['MATH 112'], 'done');
+  eq('BYU PHSCS 121', R['PHSCS 121'], 'done');
+  eq('BYU MATH 314 elective only', R['MATH 314'], 'review');
+  eq('BYU EC EN 240 not evaluated', R['EC EN 240'], 'review');
+  eq('BYU MATH 334 in progress', R['MATH 334'], 'ip');
+  eq('BYU STAT 201 at BYU', R['STAT 201'], 'byu');
+  eq('BYU C S 235 not yet', R['C S 235'], 'none');
+  var ge = P.byuGe();
+  eq('BYU American Heritage HIST 1301 + GOVT 2305', ge['American Heritage'].have.map(function (x) { return x.code; }).sort(), ['GOVT 2305', 'HIST 1301']);
+  eq('BYU First-Year Writing from ENGL 1302', ge['First-Year Writing'].have.map(function (x) { return x.code; }), ['ENGL 1302']);
+  eq('BYU Arts planned', ge['Arts'].soon.map(function (x) { return x.code; }), ['ARTS 1301']);
+  eq('BYU religion', P.religionNeed().need, 12); // 45 college-level hours earned (MATH 0314 excluded)
+  var U = {};
+  P.UU_REQ.forEach(function (g) { g.rows.forEach(function (r) { U[r.c || r.t] = P.uuRow(r).st; }); });
+  eq('U MATH 1210', U['MATH 1210'], 'likely');
+  eq('U 2270/2280 needs both', U['MATH 2270 and 2280'], 'none');
+  eq('U ECE 1230 review', U['ECE 1230 and 1235'], 'review');
+
+  P.set({ v: 1, schools: [], courses: [c('EDUC 1300', 'A'), c('HIST 1301', 'A'), c('PSYC 2301', 'B')] });
+  var as2 = P.asProgress();
+  eq('AS EDUC slot', as2.slots[2].got.map(function (x) { return x.code; }), ['EDUC 1300']);
+  eq('AS core slot', as2.slots[0].got.map(function (x) { return x.code; }).sort(), ['HIST 1301', 'PSYC 2301']);
+  // American Heritage needs a government or economics half
+  P.set({ v: 1, schools: [], courses: [c('HIST 1301', 'A'), c('HIST 1302', 'A')] });
+  eq('BYU AH two history courses not enough', P.byuGe()['American Heritage'].have.length, 0);
+  P.set({ v: 1, schools: [], courses: [c('HIST 1301', 'A'), c('ECON 2302', 'B')] });
+  eq('BYU AH HIST 1301 + economics', P.byuGe()['American Heritage'].have.length, 2);
+  P.set({ v: 1, schools: [], courses: [c('HIST 1302', 'A'), c('ECON 2302', 'B')] });
+  eq('BYU AH HIST 1302 + economics is not an option', P.byuGe()['American Heritage'].have.length, 0);
+  P.set({ v: 1, schools: [], courses: [c('HIST 1302', 'A'), c('GOVT 2305', 'B')] });
+  eq('BYU AH HIST 1302 + GOVT 2305', P.byuGe()['American Heritage'].have.length, 2);
+  P.set({ v: 1, schools: [], courses: [c('MATH 2413', 'D')] });
+  M = P.byuMaps();
+  eq('BYU D grade is elective only', P.byuRow(P.BYU_REQ[0].rows[0], M).st, 'low');
+
+  P.set({ v: 1, schools: [], courses: [c('CETT 1403', 'A')] });
+  location.hash = 'courses'; window.dispatchEvent(new HashChangeEvent('hashchange'));
+  eq('workforce course flagged', /Workforce course; usually does not transfer/.test(document.getElementById('view').innerHTML), true);
+  // 3. every tab renders
+  P.set({ v: 1, schools: [{ id: 's1', name: 'Test U', map: { 'MATH 2413': 'MATH 1431' } }], courses: [c('MATH 2413', 'A'), c('ENGL 1301', 'B'), c('MATH 2414', 'IP'), c('PHYS 2425', 'PL')] });
+  ['courses', 'gpa', 'lsc', 'byu', 'utah', 'other', 'catalog'].forEach(function (tb) {
+    location.hash = tb; window.dispatchEvent(new HashChangeEvent('hashchange'));
+    var v = document.getElementById('view').innerHTML;
+    if (v.length > 200) pass++; else { fail++; LOG.push('FAIL render ' + tb); }
+  });
+  try { localStorage.removeItem('ee.planner'); } catch (e) {}
+  document.getElementById('o').textContent = LOG.concat(ERR.map(function (e) { return 'ERROR ' + e; })).join('\n') + '\nSUMMARY pass ' + pass + ' fail ' + fail + ' errors ' + ERR.length;
+})();
+</script>
+</body></html>

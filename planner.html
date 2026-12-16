@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>try { var th = JSON.parse(localStorage.getItem("ee.theme")); if (th) document.documentElement.dataset.theme = th; } catch (e) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course and transfer planner · EE Toolbox</title>
+<meta name="description" content="Track Lone Star College courses and grades, compute GPA, check progress toward the Electrical Engineering AS and Texas Core, and see how each course transfers to BYU and the University of Utah.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/planner.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">EE Toolbox</a>
+  <span class="ptitle">Course and transfer planner</span>
+  <span class="spacer"></span>
+  <button type="button" class="icon" id="theme" title="Switch between light and dark" aria-label="Switch between light and dark">◐</button>
+</header>
+<main class="planner">
+  <h1>Course and transfer planner</h1>
+  <p class="intro">For an electrical engineering student at Lone Star College: track the courses you’ve taken and their grades, see your GPA, see what is left for the Electrical Engineering AS and the Texas Core, and check how each course transfers to BYU and the University of Utah.</p>
+  <p class="privacy">Your courses are saved only in this browser on this device. Nothing is uploaded, and a transcript you open here is read on your computer. Use <b>Export backup</b> on the My courses tab to move your list to another device.</p>
+  <div id="sum" class="sumgrid"></div>
+  <nav id="tabs" class="ptabs" role="tablist" aria-label="Planner sections"></nav>
+  <section id="view"></section>
+  <datalist id="lsc-codes"></datalist>
+  <div id="toast" class="toast" role="status" hidden></div>
+</main>
+<footer class="foot">
+  <p>Course lists come from the Lone Star College 2026–2027 catalog, BYU’s transfer equivalency search, and the BYU and University of Utah electrical engineering requirements. Universities make the final call on transfer credit, so confirm your plan with an advisor at each school.</p>
+  <p>© 2026 TheOnlyRealAgentP. Free for study and teaching; not for commercial use or resale (<a href="https://github.com/TheOnlyRealAgentP/ee-toolbox/blob/main/LICENSE">license</a>). <a href="https://github.com/TheOnlyRealAgentP/ee-toolbox">Source on GitHub</a>.</p>
+</footer>
+<script src="js/planner-data.js"></script>
+<script src="js/planner.js"></script>
+</body>
+</html>
